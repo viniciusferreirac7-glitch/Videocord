@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VideoCord — chame seu amigo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<style>
+  :root{
+    --bg: #0A0D14;
+    --surface: #12161F;
+    --surface-2: #191F2C;
+    --line: #232A38;
+    --text: #E9ECF3;
+    --muted: #8891A6;
+    --violet: #6C5CE7;
+    --violet-dim: #4B3FA0;
+    --cyan: #00D9C0;
+    --danger: #FF5C7A;
+    --radius: 14px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background: radial-gradient(1200px 800px at 15% -10%, #171C2A 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display:flex;
+    flex-direction:column;
+    overflow-x:hidden;
+  }
+  .brand{
+    display:flex; align-items:center; gap:10px;
+    padding:22px clamp(16px,4vw,40px);
+  }
+  .brand-mark{
+    width:30px; height:30px; border-radius:9px;
+    background: linear-gradient(135deg, var(--violet), var(--cyan));
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .brand-mark svg{width:16px; height:16px;}
+  .brand-name{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700; font-size:18px; letter-spacing:-0.02em;
+  }
+  .brand-name span{color:var(--cyan);}
+
+  /* ---------- LANDING ---------- */
+  #landing{
+    flex:1; display:flex; align-items:center; justify-content:center;
+    padding: 20px clamp(16px,5vw,40px) 60px;
+  }
+  .landing-inner{
+    width:100%; max-width:900px;
+    display:grid; grid-template-columns: 1.1fr 0.9fr; gap:48px; align-items:center;
+  }
+  .hero-eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px; letter-spacing:0.14em; text-transform:uppercase;
+    color: var(--cyan);
+    display:flex; align-items:center; gap:8px;
+    margin-bottom:18px;
+  }
+  .hero-eyebrow::before{
+    content:''; width:7px; height:7px; border-radius:50%;
+    background:var(--cyan); box-shadow:0 0 0 4px rgba(0,217,192,0.15);
+  }
+  h1.hero-title{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size: clamp(32px, 4.5vw, 48px);
+    line-height:1.05;
+    letter-spacing:-0.03em;
+    margin-bottom:16px;
+  }
+  h1.hero-title em{
+    font-style:normal;
+    background: linear-gradient(135deg, var(--violet), var(--cyan));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .hero-sub{
+    color: var(--muted);
+    font-size:15.5px; line-height:1.6;
+    max-width:44ch;
+  }
+
+  .waveform{
+    display:flex; align-items:center; gap:4px; height:28px; margin-top:26px;
+  }
+  .waveform span{
+    width:3px; border-radius:2px;
+    background: linear-gradient(180deg, var(--violet), var(--cyan));
+    animation: wave 1.4s ease-in-out infinite;
+  }
+  @keyframes wave{
+    0%,100%{ transform: scaleY(0.3); }
+    50%{ transform: scaleY(1); }
+  }
+
+  .panel{
+    background: var(--surface);
+    border:1px solid var(--line);
+    border-radius: var(--radius);
+    padding:28px;
+  }
+  .tabs{
+    display:flex; gap:4px; background:var(--surface-2);
+    padding:4px; border-radius:10px; margin-bottom:22px;
+  }
+  .tab-btn{
+    flex:1; padding:9px; border:none; background:transparent; color:var(--muted);
+    font-family:'Inter'; font-weight:600; font-size:13.5px; border-radius:8px;
+    cursor:pointer; transition: all .15s ease;
+  }
+  .tab-btn.active{ background: var(--violet); color:#fff; }
+
+  .field-label{
+    font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em;
+    margin-bottom:8px; display:block; font-weight:600;
+  }
+  .code-display{
+    font-family:'JetBrains Mono', monospace;
+    font-size:22px; font-weight:600; letter-spacing:0.06em;
+    background: var(--surface-2); border:1px solid var(--line); border-radius:10px;
+    padding:14px 16px; text-align:center; color:var(--cyan);
+    user-select:all;
+  }
+  input#join-code{
+    width:100%; font-family:'JetBrains Mono', monospace;
+    font-size:18px; letter-spacing:0.08em; text-transform:uppercase;
+    background: var(--surface-2); border:1px solid var(--line); border-radius:10px;
+    padding:14px 16px; color:var(--text); outline:none; text-align:center;
+  }
+  input#join-code:focus{ border-color: var(--violet); }
+  input#join-code::placeholder{ color:#4C5468; letter-spacing:0.06em; }
+
+  .btn{
+    width:100%; border:none; border-radius:10px; padding:13px 16px;
+    font-family:'Inter'; font-weight:600; font-size:14.5px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    transition: transform .12s ease, filter .12s ease;
+  }
+  .btn:active{ transform: scale(0.98); }
+  .btn-primary{ background: linear-gradient(135deg, var(--violet), #8A7BFF); color:#fff; margin-top:14px; }
+  .btn-primary:hover{ filter:brightness(1.08); }
+  .btn-ghost{ background: var(--surface-2); color:var(--text); border:1px solid var(--line); }
+  .btn:disabled{ opacity:0.5; cursor:not-allowed; }
+
+  .pane{ display:none; }
+  .pane.active{ display:block; }
+  .hint{ font-size:12.5px; color:var(--muted); margin-top:10px; text-align:center; }
+  .status-line{
+    margin-top:14px; font-size:13px; color:var(--muted);
+    display:flex; align-items:center; gap:7px; min-height:18px;
+  }
+  .dot{ width:7px; height:7px; border-radius:50%; background:#4C5468; flex-shrink:0; }
+  .dot.pulse{ background: var(--cyan); box-shadow:0 0 0 3px rgba(0,217,192,0.18); animation: pulse 1.6s ease-in-out infinite; }
+  .dot.err{ background: var(--danger); }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+  /* ---------- CALL SCREEN ---------- */
+  #call{
+    display:none; flex:1; flex-direction:column; padding: 0 clamp(12px,3vw,28px) 20px;
+  }
+  .call-topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 6px 4px 18px;
+    flex-wrap:wrap; gap:10px;
+  }
+  .room-pill{
+    display:flex; align-items:center; gap:10px;
+    background:var(--surface); border:1px solid var(--line);
+    padding:8px 14px; border-radius:999px; font-size:13px;
+  }
+  .room-pill code{ font-family:'JetBrains Mono'; color:var(--cyan); letter-spacing:0.05em; }
+  .copy-btn{
+    background:none; border:none; color:var(--muted); cursor:pointer; font-size:12px;
+    font-family:'Inter'; font-weight:600; padding:2px 6px;
+  }
+  .copy-btn:hover{ color:var(--text); }
+  .conn-badge{
+    display:flex; align-items:center; gap:7px; font-size:13px; color:var(--muted);
+  }
+
+  .video-grid{
+    flex:1; display:grid; grid-template-columns: 1fr 1fr; gap:14px;
+    min-height:0;
+  }
+  @media (max-width: 720px){
+    .video-grid{ grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  }
+  .video-tile{
+    position:relative; background:#000; border-radius:16px; overflow:hidden;
+    border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    min-height: 200px;
+  }
+  .video-tile video{
+    width:100%; height:100%; object-fit:cover;
+  }
+  .video-tile.mirrored video{ transform: scaleX(-1); }
+  .tile-label{
+    position:absolute; left:12px; bottom:12px;
+    background:rgba(10,13,20,0.65); backdrop-filter: blur(6px);
+    padding:6px 12px; border-radius:8px; font-size:12.5px; font-weight:600;
+    display:flex; align-items:center; gap:7px;
+  }
+  .mic-off-badge{ color: var(--danger); display:none; }
+  .tile-label.mic-muted .mic-off-badge{ display:inline; }
+  .placeholder-avatar{
+    width:84px; height:84px; border-radius:50%;
+    background: linear-gradient(135deg, var(--violet-dim), var(--surface-2));
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Space Grotesk'; font-weight:700; font-size:28px; color: var(--muted);
+  }
+  .waiting-text{
+    position:absolute; color:var(--muted); font-size:13.5px; text-align:center; padding:0 20px;
+    display:flex; flex-direction:column; align-items:center; gap:14px;
+  }
+
+  .controls-bar{
+    display:flex; align-items:center; justify-content:center; gap:12px;
+    padding: 18px 0 4px;
+  }
+  .ctrl-btn{
+    width:52px; height:52px; border-radius:50%; border:1px solid var(--line);
+    background: var(--surface); color:var(--text); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition: all .15s ease; position:relative;
+  }
+  .ctrl-btn:hover{ background: var(--surface-2); }
+  .ctrl-btn svg{ width:21px; height:21px; }
+  .ctrl-btn.off{ background: var(--danger); border-color: var(--danger); color:#fff; }
+  .ctrl-btn.active-share{ background: var(--cyan); border-color: var(--cyan); color:#0A0D14; }
+  .ctrl-btn.hangup{ background: var(--danger); border-color: var(--danger); width:58px; height:58px; }
+  .ctrl-label{
+    position:absolute; bottom:-20px; font-size:10px; color:var(--muted);
+    white-space:nowrap; left:50%; transform:translateX(-50%);
+  }
+
+  footer{
+    text-align:center; padding:16px; color:var(--muted); font-size:11.5px;
+  }
+
+  @media (max-width: 780px){
+    .landing-inner{ grid-template-columns: 1fr; gap:32px; }
+  }
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+    background: var(--surface); border:1px solid var(--line); color:var(--text);
+    padding:11px 18px; border-radius:10px; font-size:13px; font-weight:500;
+    opacity:0; pointer-events:none; transition: all .25s ease; z-index:50;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="brand">
+  <div class="brand-mark">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M3 8a2 2 0 012-2h9a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z" fill="white" opacity="0.95"/><path d="M21 9l-4 2.5v1L21 15V9z" fill="white" opacity="0.95"/></svg>
+  </div>
+  <div class="brand-name">Video<span>Cord</span></div>
+</div>
+
+<!-- LANDING -->
+<div id="landing">
+  <div class="landing-inner">
+    <div>
+      <div class="hero-eyebrow">sinal peer-to-peer ativo</div>
+      <h1 class="hero-title">Uma sala.<br>Um link.<br><em>Uma chamada.</em></h1>
+      <p class="hero-sub">Crie uma sala privada, mande o código pro seu amigo e caiam numa call — sem cadastro, sem gente aleatória. Só vocês dois.</p>
+      <div class="waveform" id="hero-wave"></div>
+    </div>
+
+    <div class="panel">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="create">Criar sala</button>
+        <button class="tab-btn" data-tab="join">Entrar em sala</button>
+      </div>
+
+      <div class="pane active" id="pane-create">
+        <span class="field-label">Sua sala</span>
+        <div class="code-display" id="my-room-code">gerando…</div>
+        <button class="btn btn-primary" id="btn-create-start" disabled>Ativar câmera e abrir sala</button>
+        <p class="hint">Copie o código acima e mande pro seu amigo entrar.</p>
+        <div class="status-line" id="create-status"><span class="dot"></span><span>preparando conexão…</span></div>
+      </div>
+
+      <div class="pane" id="pane-join">
+        <span class="field-label">Código da sala</span>
+        <input id="join-code" placeholder="EX: A7F3K2" maxlength="12" autocomplete="off">
+        <button class="btn btn-primary" id="btn-join-start">Ativar câmera e entrar</button>
+        <p class="hint">Peça o código de 6 caracteres para quem criou a sala.</p>
+        <div class="status-line" id="join-status"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CALL SCREEN -->
+<div id="call">
+  <div class="call-topbar">
+    <div class="room-pill">
+      Sala <code id="active-room-code">------</code>
+      <button class="copy-btn" id="copy-code-btn">copiar</button>
+    </div>
+    <div class="conn-badge"><span class="dot" id="conn-dot"></span><span id="conn-text">conectando…</span></div>
+  </div>
+
+  <div class="video-grid">
+    <div class="video-tile mirrored" id="local-tile">
+      <video id="local-video" autoplay muted playsinline></video>
+      <div class="tile-label" id="local-label"><span>Você</span><span class="mic-off-badge">🔇</span></div>
+    </div>
+    <div class="video-tile" id="remote-tile">
+      <div class="waiting-text" id="waiting-text">
+        <div class="placeholder-avatar">?</div>
+        <span>Esperando seu amigo entrar na sala…</span>
+      </div>
+      <video id="remote-video" autoplay playsinline style="display:none;"></video>
+      <div class="tile-label" id="remote-label" style="display:none;"><span>Amigo</span><span class="mic-off-badge">🔇</span></div>
+    </div>
+  </div>
+
+  <div class="controls-bar">
+    <button class="ctrl-btn" id="btn-mic" title="Mutar microfone">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+      <span class="ctrl-label">Mutar</span>
+    </button>
+    <button class="ctrl-btn" id="btn-cam" title="Desligar câmera">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+      <span class="ctrl-label">Câmera</span>
+    </button>
+    <button class="ctrl-btn" id="btn-share" title="Compartilhar tela">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      <span class="ctrl-label">Tela</span>
+    </button>
+    <button class="ctrl-btn hangup" id="btn-hangup" title="Sair da chamada">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 12c0 1-8 7-11 7S1 13 1 12c0-.8 2.6-2.5 5-3.4l1 2.4c.4.9 1.5 1.3 2.3.8.5-.3 1.3-.3 1.8 0 .8.5 1.9.1 2.3-.8l1-2.4c2.4.9 5 2.6 5 3.4z" fill="white" opacity="0"/><path d="M2 10.5C7 6 17 6 22 10.5"/><path d="M6 13.5l2-2.2a1.5 1.5 0 012 0l1.2 1.2a1.5 1.5 0 002 0l1.2-1.2a1.5 1.5 0 012 0l2 2.2"/><line x1="3" y1="20" x2="21" y2="4"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<footer>VideoCord roda ponto a ponto no seu navegador — a chamada não passa pelos nossos servidores.</footer>
+
+<script>
+// ---------- helpers ----------
+const $ = (id) => document.getElementById(id);
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._h); toast._h = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function genCode(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for(let i=0;i<6;i++) s += chars[Math.floor(Math.random()*chars.length)];
+  return s;
+}
+// build the waveform bars
+(function(){
+  const wave = $('hero-wave');
+  for(let i=0;i<20;i++){
+    const bar = document.createElement('span');
+    const h = 6 + Math.random()*22;
+    bar.style.height = h+'px';
+    bar.style.animationDelay = (Math.random()*1.2)+'s';
+    wave.appendChild(bar);
+  }
+})();
+
+// ---------- state ----------
+let peer = null;
+let call = null;
+let localStream = null;
+let cameraTrack = null;
+let micEnabled = true;
+let camEnabled = true;
+let screenSharing = false;
+let myRoomCode = genCode();
+let isHost = false;
+
+$('my-room-code').textContent = myRoomCode;
+
+// ---------- tabs ----------
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    $('pane-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+$('join-code').addEventListener('input', (e)=>{
+  e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+});
+
+// ---------- init peer connection (signaling only, via free PeerJS cloud broker) ----------
+function initPeer(id){
+  return new Promise((resolve, reject)=>{
+    const p = new Peer(id, { debug: 1 });
+    p.on('open', ()=> resolve(p));
+    p.on('error', (err)=> reject(err));
+  });
+}
+
+async function getLocalMedia(){
+  const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+  return stream;
+}
+
+function attachLocalStream(stream){
+  localStream = stream;
+  cameraTrack = stream.getVideoTracks()[0] || null;
+  $('local-video').srcObject = stream;
+}
+
+function showCallScreen(roomCode){
+  $('landing').style.display = 'none';
+  $('call').style.display = 'flex';
+  $('active-room-code').textContent = roomCode;
+}
+
+function setConnStatus(state){
+  const dot = $('conn-dot'), text = $('conn-text');
+  dot.className = 'dot';
+  if(state === 'waiting'){ dot.classList.add('pulse'); text.textContent = 'esperando seu amigo…'; }
+  else if(state === 'connected'){ dot.classList.add('pulse'); text.textContent = 'conectado'; }
+  else if(state === 'error'){ dot.classList.add('err'); text.textContent = 'erro de conexão'; }
+  else if(state === 'ended'){ text.textContent = 'chamada encerrada'; }
+}
+
+function wireIncomingCall(c){
+  call = c;
+  call.answer(localStream);
+  bindCallEvents();
+}
+
+function bindCallEvents(){
+  call.on('stream', (remoteStream)=>{
+    $('remote-video').srcObject = remoteStream;
+    $('remote-video').style.display = 'block';
+    $('remote-label').style.display = 'flex';
+    $('waiting-text').style.display = 'none';
+    setConnStatus('connected');
+  });
+  call.on('close', ()=>{
+    setConnStatus('ended');
+    $('remote-video').style.display = 'none';
+    $('remote-label').style.display = 'none';
+    $('waiting-text').style.display = 'flex';
+    $('waiting-text').innerHTML = '<div class="placeholder-avatar">!</div><span>Seu amigo saiu da chamada.</span>';
+  });
+  call.on('error', ()=> setConnStatus('error'));
+}
+
+// ---------- CREATE ROOM (host) ----------
+$('btn-create-start').addEventListener('click', async ()=>{
+  isHost = true;
+  const btn = $('btn-create-start');
+  btn.disabled = true; btn.textContent = 'Abrindo câmera…';
+  try{
+    const stream = await getLocalMedia();
+    attachLocalStream(stream);
+  }catch(err){
+    toast('Não deu pra acessar câmera/microfone. Verifique as permissões.');
+    btn.disabled = false; btn.textContent = 'Ativar câmera e abrir sala';
+    return;
+  }
+  showCallScreen(myRoomCode);
+  setConnStatus('waiting');
+
+  peer.on('call', (incoming)=>{
+    wireIncomingCall(incoming);
+  });
+});
+
+// ---------- JOIN ROOM (guest) ----------
+$('btn-join-start').addEventListener('click', async ()=>{
+  const code = $('join-code').value.trim();
+  const statusEl = $('join-status');
+  if(code.length < 4){
+    statusEl.innerHTML = '<span class="dot err"></span><span>Digite um código válido.</span>';
+    return;
+  }
+  const btn = $('btn-join-start');
+  btn.disabled = true; btn.textContent = 'Abrindo câmera…';
+  isHost = false;
+
+  try{
+    const stream = await getLocalMedia();
+    attachLocalStream(stream);
+  }catch(err){
+    toast('Não deu pra acessar câmera/microfone. Verifique as permissões.');
+    btn.disabled = false; btn.textContent = 'Ativar câmera e entrar';
+    return;
+  }
+
+  statusEl.innerHTML = '<span class="dot pulse"></span><span>conectando na sala…</span>';
+  showCallScreen(code);
+  setConnStatus('waiting');
+
+  const outgoing = peer.call(code, localStream);
+  if(!outgoing){
+    setConnStatus('error');
+    toast('Sala não encontrada. Confira o código com seu amigo.');
+    return;
+  }
+  wireIncomingCall(outgoing);
+});
+
+// ---------- copy room code ----------
+$('copy-code-btn').addEventListener('click', ()=>{
+  const code = $('active-room-code').textContent;
+  navigator.clipboard.writeText(code).then(()=> toast('Código copiado: '+code));
+});
+
+// ---------- controls ----------
+$('btn-mic').addEventListener('click', ()=>{
+  if(!localStream) return;
+  micEnabled = !micEnabled;
+  localStream.getAudioTracks().forEach(t=> t.enabled = micEnabled);
+  $('btn-mic').classList.toggle('off', !micEnabled);
+  $('local-label').classList.toggle('mic-muted', !micEnabled);
+  toast(micEnabled ? 'Microfone ativado' : 'Microfone mutado');
+});
+
+$('btn-cam').addEventListener('click', ()=>{
+  if(!localStream) return;
+  camEnabled = !camEnabled;
+  localStream.getVideoTracks().forEach(t=> t.enabled = camEnabled);
+  $('btn-cam').classList.toggle('off', !camEnabled);
+  toast(camEnabled ? 'Câmera ligada' : 'Câmera desligada');
+});
+
+$('btn-share').addEventListener('click', async ()=>{
+  if(!call){ toast('Aguardando conexão com seu amigo.'); return; }
+  const shareBtn = $('btn-share');
+  if(!screenSharing){
+    try{
+      const displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+      const screenTrack = displayStream.getVideoTracks()[0];
+      const sender = call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+      if(sender) await sender.replaceTrack(screenTrack);
+      $('local-video').srcObject = displayStream;
+      $('local-tile').classList.remove('mirrored');
+      screenSharing = true;
+      shareBtn.classList.add('active-share');
+      toast('Compartilhando sua tela');
+
+      screenTrack.addEventListener('ended', ()=> stopScreenShare());
+    }catch(err){
+      toast('Compartilhamento de tela cancelado.');
+    }
+  } else {
+    stopScreenShare();
+  }
+});
+
+async function stopScreenShare(){
+  const shareBtn = $('btn-share');
+  const sender = call && call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+  if(sender && cameraTrack) await sender.replaceTrack(cameraTrack);
+  $('local-video').srcObject = localStream;
+  $('local-tile').classList.add('mirrored');
+  screenSharing = false;
+  shareBtn.classList.remove('active-share');
+  toast('Compartilhamento de tela encerrado');
+}
+
+$('btn-hangup').addEventListener('click', ()=>{
+  if(call) call.close();
+  if(localStream) localStream.getTracks().forEach(t=> t.stop());
+  if(peer) peer.destroy();
+  location.reload();
+});
+
+// ---------- bootstrap peer as soon as page loads ----------
+(async function bootstrap(){
+  try{
+    peer = await initPeer(myRoomCode);
+    $('btn-create-start').disabled = false;
+    $('create-status').innerHTML = '<span class="dot pulse"></span><span>sala pronta — pode abrir quando quiser</span>';
+  }catch(err){
+    // id collision is rare with 6-char codes; retry once with a fresh code
+    myRoomCode = genCode();
+    $('my-room-code').textContent = myRoomCode;
+    try{
+      peer = await initPeer(myRoomCode);
+      $('btn-create-start').disabled = false;
+      $('create-status').innerHTML = '<span class="dot pulse"></span><span>sala pronta — pode abrir quando quiser</span>';
+    }catch(err2){
+      $('create-status').innerHTML = '<span class="dot err"></span><span>Falha ao conectar ao servidor de sinalização.</span>';
+    }
+  }
+})();
+</script>
+</body>
+</html>
